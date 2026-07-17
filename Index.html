@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Vai ao encontro comigo? 💖</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 50%, #fad0c4 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+            padding: 20px;
+        }
+
+        /* Texto da pergunta */
+        .pergunta {
+            font-size: clamp(1.5rem, 5vw, 2.5rem);
+            color: #d63384;
+            text-align: center;
+            margin-bottom: 40px;
+            font-weight: bold;
+            z-index: 1;
+        }
+
+        /* Botão SIM - Fixo e sempre na frente */
+        #btnSim {
+            padding: clamp(12px, 3vw, 15px) clamp(30px, 8vw, 40px);
+            font-size: clamp(1.1rem, 3vw, 1.3rem);
+            font-weight: 600;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            background: #ff4d6d;
+            color: white;
+            z-index: 10;
+            position: relative;
+            margin-bottom: 50px;
+        }
+
+        #btnSim:hover { transform: scale(1.1); background: #e74c3c; }
+        #btnSim:active { transform: scale(0.98); }
+
+        /* Botão NÃO - Começa abaixo do SIM */
+        #btnNao {
+            padding: clamp(12px, 3vw, 15px) clamp(30px, 8vw, 40px);
+            font-size: clamp(1.1rem, 3vw, 1.3rem);
+            font-weight: 600;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            background: #adb5bd;
+            color: #212529;
+            position: absolute;
+            transition: all 0.2s ease;
+            z-index: 5;
+            left: 50%;
+            top: calc(50% + 70px);
+            transform: translateX(-50%);
+        }
+
+        #btnNao:hover { background: #868e96; }
+        #btnNao:active { transform: translateX(-50%) scale(0.98); }
+
+        /* Tela de confirmação */
+        #telaConfirmacao {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(255,255,255,0.97);
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            text-align: center;
+            padding: 20px;
+        }
+
+        #telaConfirmacao h1 {
+            font-size: clamp(2rem, 8vw, 3rem);
+            color: #ff4d6d;
+            margin-bottom: 20px;
+        }
+
+        #telaConfirmacao p {
+            font-size: clamp(1.2rem, 4vw, 1.5rem);
+            color: #555;
+        }
+
+        /* Corações flutuantes */
+        .coracao {
+            position: absolute;
+            font-size: clamp(16px, 4vw, 24px);
+            color: #ff4d6d;
+            animation: flutuar 5s infinite ease-in-out;
+            opacity: 0.7;
+            pointer-events: none;
+        }
+
+        @keyframes flutuar {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            20% { opacity: 0.7; }
+            100% { transform: translateY(-100px) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Corações de fundo -->
+    <div class="coracao" style="left: 10%; animation-delay: 0s;">💖</div>
+    <div class="coracao" style="left: 25%; animation-delay: 0.7s;">💕</div>
+    <div class="coracao" style="left: 40%; animation-delay: 1.5s;">💗</div>
+    <div class="coracao" style="left: 60%; animation-delay: 0.3s;">💓</div>
+    <div class="coracao" style="left: 75%; animation-delay: 1.2s;">💞</div>
+    <div class="coracao" style="left: 90%; animation-delay: 0.9s;">💖</div>
+
+    <h1 class="pergunta">Você vai ir ao encontro comigo? 🥺💖</h1>
+
+    <button id="btnSim">SIM! 🥰</button>
+    <button id="btnNao">NÃO 😢</button>
+
+    <div id="telaConfirmacao">
+        <h1>Uhuul! 🥳💖</h1>
+        <p>Que alegria! Vai ser incrível, mal posso esperar por você! ✨</p>
+    </div>
+
+    <script>
+        const btnNao = document.getElementById('btnNao');
+        const btnSim = document.getElementById('btnSim');
+        const telaConfirmacao = document.getElementById('telaConfirmacao');
+
+        // Calcula área PROIBIDA ao redor do botão SIM
+        function getZonaProibida() {
+            const rect = btnSim.getBoundingClientRect();
+            const margemSeguranca = 120; // Espaço mínimo entre os botões
+            return {
+                minX: rect.left - margemSeguranca,
+                maxX: rect.right + margemSeguranca,
+                minY: rect.top - margemSeguranca,
+                maxY: rect.bottom + margemSeguranca
+            };
+        }
+
+        // Move o botão NÃO para lugar seguro
+        function moverBotaoNao() {
+            const larguraTela = window.innerWidth;
+            const alturaTela = window.innerHeight;
+            const zonaProibida = getZonaProibida();
+            const tamBotao = btnNao.offsetWidth;
+            let novaPosX, novaPosY;
+
+            // Gera posição até estar FORA da zona proibida
+            do {
+                novaPosX = Math.floor(Math.random() * (larguraTela - tamBotao - 60)) + 30;
+                novaPosY = Math.floor(Math.random() * (alturaTela - btnNao.offsetHeight - 60)) + 30;
+            } while (
+                novaPosX > zonaProibida.minX && novaPosX < zonaProibida.maxX &&
+                novaPosY > zonaProibida.minY && novaPosY < zonaProibida.maxY
+            );
+
+            // Aplica nova posição
+            btnNao.style.left = `${novaPosX}px`;
+            btnNao.style.top = `${novaPosY}px`;
+            btnNao.style.transform = 'none';
+        }
+
+        // Funciona em PC e CELULAR
+        btnNao.addEventListener('mouseover', moverBotaoNao);
+        btnNao.addEventListener('click', moverBotaoNao);
+        btnNao.addEventListener('touchstart', (e) => {
+            e.preventDefault(); // Evita zoom no celular
+            moverBotaoNao();
+        });
+
+        // Ação do botão SIM
+        btnSim.addEventListener('click', () => {
+            telaConfirmacao.style.display = 'flex';
+            // Adiciona corações extras
+            for(let i=0; i<20; i++) {
+                setTimeout(() => {
+                    const coracao = document.createElement('div');
+                    coracao.classList.add('coracao');
+                    coracao.style.left = `${Math.random()*100}%`;
+                    coracao.textContent = ['💖','💕','💗','💓','💞'][Math.floor(Math.random()*5)];
+                    document.body.appendChild(coracao);
+                }, i * 80);
+            }
+        });
+    </script>
+</body>
+  </html>
+  
